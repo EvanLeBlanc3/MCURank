@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MCURank</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MCURank">
+<meta name="theme-color" content="#0b0b0f">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --red:#ec1d24; --red2:#a30f14; --gold:#f5c518; --blue:#518cca; --navy:#0f2a52;
+  --ink:#0b0b0f; --ink2:#15151c; --paper:#f4f1ea;
+  --impact: Impact, "Haettenschweiler", "Arial Narrow Bold", "Helvetica Neue Condensed Bold", sans-serif;
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--paper);overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation;position:fixed;width:100%}
+body{
+  background:
+    radial-gradient(circle at 20% 0%, rgba(236,29,36,.35), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(81,140,202,.25), transparent 45%),
+    var(--ink);
+}
+body::before{ /* halftone comic dots */
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:radial-gradient(rgba(255,255,255,.10) 1.2px, transparent 1.6px);
+  background-size:10px 10px;
+  -webkit-mask-image:linear-gradient(160deg,#000 0%,transparent 55%);mask-image:linear-gradient(160deg,#000 0%,transparent 55%);
+}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;
+  padding:calc(var(--sat) + 12px) 16px calc(var(--sab) + 14px)}
+.screen.active{display:flex}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+
+/* ---------- Logo ---------- */
+.logo{font-family:var(--impact);letter-spacing:1px;line-height:.9;text-transform:uppercase;display:inline-flex;align-items:stretch;
+  background:var(--red);color:#fff;padding:.1em .22em .06em;border:3px solid #fff;box-shadow:6px 6px 0 #000;transform:skew(-4deg)}
+.logo.big{font-size:64px}
+.logo.small{font-size:26px;border-width:2px;box-shadow:3px 3px 0 #000}
+.logo span{color:var(--gold)}
+
+/* ---------- Home ---------- */
+#home{align-items:center;justify-content:center;text-align:center;gap:18px}
+#home .tag{font-family:var(--impact);letter-spacing:3px;color:var(--gold);font-size:15px;text-transform:uppercase}
+#home p{margin:0;max-width:300px;color:#cfcfd6;font-size:15px;line-height:1.4}
+.btn{font-family:var(--impact);letter-spacing:1.5px;text-transform:uppercase;font-size:21px;padding:14px 26px;min-width:240px;
+  border:3px solid #fff;box-shadow:5px 5px 0 #000;transform:skew(-4deg);transition:transform .08s, box-shadow .08s}
+.btn:active{transform:skew(-4deg) translate(3px,3px);box-shadow:2px 2px 0 #000}
+.btn.red{background:var(--red);color:#fff}
+.btn.gold{background:var(--gold);color:#111}
+.btn.blue{background:var(--blue);color:#06142a}
+.btn.dark{background:var(--ink2);color:#fff}
+.btn.sm{font-size:16px;padding:10px 14px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:14px;align-items:center}
+.link{color:#9a9aa6;font-size:13px;text-decoration:underline;padding:8px}
+
+/* ---------- Duel ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.iconbtn{font-family:var(--impact);letter-spacing:1px;text-transform:uppercase;font-size:14px;color:#fff;
+  border:2px solid rgba(255,255,255,.7);padding:7px 11px;background:rgba(0,0,0,.4);min-width:64px}
+.iconbtn:disabled{opacity:.3}
+.iconbtn:active{background:var(--red)}
+.progress{margin:2px 0 12px}
+.progress .meta{display:flex;justify-content:space-between;font-family:var(--impact);letter-spacing:1px;font-size:14px;color:var(--gold);margin-bottom:5px;text-transform:uppercase}
+.bar{height:10px;background:#26262f;border:2px solid #fff;transform:skew(-12deg);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .3s}
+.arena{flex:1;position:relative;display:flex;flex-direction:column;gap:14px;min-height:0}
+.card{flex:1;position:relative;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:18px 22px;border:4px solid #fff;box-shadow:7px 7px 0 #000;overflow:hidden;touch-action:pan-y;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1), opacity .28s, filter .28s;will-change:transform}
+.card::before{content:"";position:absolute;inset:0;opacity:.35;pointer-events:none;
+  background-image:radial-gradient(rgba(0,0,0,.35) 1.5px, transparent 2px);background-size:9px 9px}
+.card::after{ /* film strip edges */
+  content:"";position:absolute;top:0;bottom:0;left:0;right:0;pointer-events:none;
+  background:
+    repeating-linear-gradient(180deg, rgba(0,0,0,.55) 0 10px, transparent 10px 22px) left 6px top 6px/8px 100% no-repeat,
+    repeating-linear-gradient(180deg, rgba(0,0,0,.55) 0 10px, transparent 10px 22px) right 6px top 6px/8px 100% no-repeat;
+}
+.card.c0{background:linear-gradient(145deg,#ec1d24 0%,#7d0a10 100%)}
+.card.c1{background:linear-gradient(145deg,#518cca 0%,#0f2a52 100%)}
+.card.c2{background:linear-gradient(145deg,#f5c518 0%,#a8730a 100%);color:#17120a}
+.card.c3{background:linear-gradient(145deg,#3b3b48 0%,#0c0c11 100%)}
+.card.c4{background:linear-gradient(145deg,#c1272d 0%,#1b1b26 100%)}
+.card.c5{background:linear-gradient(145deg,#2b6fb3 0%,#a30f14 100%)}
+.card .kind{position:absolute;top:12px;left:24px;font-family:var(--impact);letter-spacing:2px;font-size:12px;text-transform:uppercase;
+  background:#000;color:#fff;padding:3px 8px;border:2px solid #fff;transform:skew(-8deg)}
+.card.c2 .kind{background:#000;color:var(--gold)}
+.card .ttl{font-family:var(--impact);text-transform:uppercase;line-height:1.02;letter-spacing:1px;text-shadow:3px 3px 0 rgba(0,0,0,.55);
+  position:relative;z-index:1;word-break:break-word;font-size:42px;padding:0 10px}
+.card.c2 .ttl{text-shadow:2px 2px 0 rgba(255,255,255,.35)}
+.card .ttl.m{font-size:34px}.card .ttl.l{font-size:28px}.card .ttl.xl{font-size:24px}
+.card .hint{position:absolute;bottom:36px;left:0;right:0;font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.75;font-weight:700}
+.card.win{transform:translateX(0) scale(1.04);filter:brightness(1.15)}
+.card.win::marker{content:""}
+.card.lose{opacity:.15;transform:scale(.94);filter:grayscale(1)}
+.card.fly{transform:translateX(120%) rotate(8deg);opacity:0}
+.card.enter{animation:enter .3s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) skew(-6deg);z-index:5;pointer-events:none;
+  width:58px;height:58px;border-radius:50%;background:#fff;color:var(--red);border:4px solid #000;display:flex;align-items:center;justify-content:center;
+  font-family:var(--impact);font-size:26px;box-shadow:3px 3px 0 var(--red)}
+.foot{margin-top:12px;text-align:center;font-size:12px;color:#9a9aa6;letter-spacing:.5px}
+
+/* ---------- Results ---------- */
+#results .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#results h2{font-family:var(--impact);letter-spacing:1.5px;text-transform:uppercase;margin:0;font-size:22px;color:var(--gold);font-weight:400}
+#list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px 10px;list-style:none;min-height:0}
+#list li{display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:7px;background:rgba(255,255,255,.06);border-left:5px solid var(--red)}
+#list li .n{font-family:var(--impact);font-size:22px;min-width:38px;text-align:center;background:var(--red);color:#fff;padding:2px 0;transform:skew(-8deg)}
+#list li .t{flex:1;font-weight:700;font-size:15px;line-height:1.2}
+#list li .k{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#9a9aa6;font-weight:700}
+#list li.g1{border-left-color:var(--gold);background:rgba(245,197,24,.14)} #list li.g1 .n{background:var(--gold);color:#111}
+#list li.g2{border-left-color:#d0d4db;background:rgba(208,212,219,.10)} #list li.g2 .n{background:#d0d4db;color:#111}
+#list li.g3{border-left-color:#cd7f32;background:rgba(205,127,50,.12)} #list li.g3 .n{background:#cd7f32;color:#111}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:10px}
+.actions .btn{min-width:0;width:100%;font-size:16px;padding:12px 8px}
+.actions .wide{grid-column:1/-1}
+
+/* ---------- Overlays ---------- */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;
+  padding:calc(var(--sat) + 14px) 14px calc(var(--sab) + 14px);gap:10px}
+.modal.show{display:flex}
+.modal .msg{font-size:13px;text-align:center;color:#ddd;max-width:320px}
+.modal .scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;width:100%;display:flex;justify-content:center;min-height:0}
+.modal img{width:100%;max-width:420px;height:auto;display:block;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default;border:3px solid #fff}
+#toast{position:fixed;left:50%;bottom:calc(var(--sab) + 28px);transform:translateX(-50%) translateY(20px);background:#fff;color:#111;font-weight:800;
+  padding:10px 16px;border:3px solid #000;box-shadow:4px 4px 0 var(--red);opacity:0;pointer-events:none;transition:.25s;z-index:80;font-size:14px;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#rotate{position:fixed;inset:0;z-index:100;background:var(--ink);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;padding:20px}
+#rotate .phone{font-size:54px;animation:tilt 1.6s ease-in-out infinite}
+@keyframes tilt{0%,100%{transform:rotate(90deg)}50%{transform:rotate(0)}}
+#rotate b{font-family:var(--impact);font-size:26px;letter-spacing:1.5px;color:var(--gold);font-weight:400;text-transform:uppercase}
+@media (orientation:landscape) and (max-height:520px){#rotate{display:flex}}
+@media (max-height:700px){.logo.big{font-size:52px}.card .ttl{font-size:34px}.card .ttl.m{font-size:28px}.card .ttl.l{font-size:24px}.card .ttl.xl{font-size:21px}}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section id="home" class="screen active">
+  <div class="tag">★ Assemble your taste ★</div>
+  <div class="logo big">MCU<span>Rank</span></div>
+  <p id="homeP">Two titles. One winner. Repeat until your entire Marvel Cinematic Universe is ranked from <b>“my favorite”</b> to <b>“fine, I watched it.”</b></p>
+  <div class="stack">
+    <button class="btn red" id="btnStart" type="button">Start Ranking</button>
+    <button class="btn gold" id="btnResume" type="button" style="display:none">Resume</button>
+    <button class="btn blue" id="btnView" type="button" style="display:none">View My Ranking</button>
+    <button class="link" id="btnReset" type="button" style="display:none">Start over</button>
+  </div>
+</section>
+
+<!-- DUEL -->
+<section id="duel" class="screen">
+  <div class="topbar">
+    <button class="iconbtn" id="btnUndo" type="button">↩ Undo</button>
+    <div class="logo small">MCU<span>Rank</span></div>
+    <button class="iconbtn" id="btnMenu" type="button">Menu</button>
+  </div>
+  <div class="progress">
+    <div class="meta"><span id="pPlaced">0 / 0 placed</span><span id="pDuel">Duel 1</span></div>
+    <div class="bar"><i id="pBar"></i></div>
+  </div>
+  <div class="arena" id="arena">
+    <button class="card" id="cardA" type="button"></button>
+    <div class="vs">VS</div>
+    <button class="card" id="cardB" type="button"></button>
+  </div>
+  <div class="foot">Tap — or swipe right on — the one you like better</div>
+</section>
+
+<!-- RESULTS -->
+<section id="results" class="screen">
+  <div class="head">
+    <div class="logo small">MCU<span>Rank</span></div>
+    <h2>My Ranking</h2>
+  </div>
+  <ol id="list"></ol>
+  <div class="actions">
+    <button class="btn red wide" id="btnImg" type="button">📸 Save Image to Photos</button>
+    <button class="btn gold" id="btnCopy" type="button">Copy List</button>
+    <button class="btn blue" id="btnShare" type="button">Share / .txt</button>
+    <button class="btn dark" id="btnRedo" type="button">Rank Again</button>
+    <button class="btn dark" id="btnHome" type="button">Home</button>
+  </div>
+</section>
+
+<!-- Image modal (fallback + preview) -->
+<div class="modal" id="imgModal">
+  <div class="msg" id="imgMsg">Press and hold the image, then tap <b>Add to Photos</b> / <b>Save Image</b>.</div>
+  <div class="scroll"><img id="imgOut" alt="My MCU ranking"></div>
+  <div class="stack" style="flex-direction:row;gap:12px">
+    <button class="btn gold sm" id="imgShare" type="button">Share / Save</button>
+    <button class="btn dark sm" id="imgClose" type="button">Close</button>
+  </div>
+</div>
+
+<!-- Menu modal -->
+<div class="modal" id="menuModal" style="justify-content:center">
+  <div class="stack">
+    <button class="btn blue" id="mResume" type="button">Keep Ranking</button>
+    <button class="btn gold" id="mHome" type="button">Home Screen</button>
+    <button class="btn red" id="mReset" type="button">Start Over</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="rotate"><div class="phone">📱</div><b>Portrait mode only!</b><span style="color:#aaa;font-size:14px">Even Doctor Strange can't make this app work sideways.<br>Rotate your phone back.</span></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Data (F = film, S = series, X = special) ---------- */
+const TITLES = [
+["Iron Man","F"],["The Incredible Hulk","F"],["Iron Man 2","F"],["Thor","F"],["Captain America: The First Avenger","F"],
+["The Avengers","F"],["Iron Man 3","F"],["Thor: The Dark World","F"],["Captain America: The Winter Soldier","F"],
+["Guardians of the Galaxy","F"],["Avengers: Age of Ultron","F"],["Ant-Man","F"],["Captain America: Civil War","F"],
+["Doctor Strange","F"],["Guardians of the Galaxy Vol. 2","F"],["Spider-Man: Homecoming","F"],["Thor: Ragnarok","F"],
+["Black Panther","F"],["Avengers: Infinity War","F"],["Ant-Man and the Wasp","F"],["Captain Marvel","F"],
+["Avengers: Endgame","F"],["Spider-Man: Far From Home","F"],["WandaVision","S"],["The Falcon and the Winter Soldier","S"],
+["Loki – Season 1","S"],["Black Widow","F"],["Shang-Chi and the Legend of the Ten Rings","F"],["Eternals","F"],["Hawkeye","S"],
+["Spider-Man: No Way Home","F"],["Moon Knight","S"],["Doctor Strange in the Multiverse of Madness","F"],["Ms. Marvel","S"],
+["Thor: Love and Thunder","F"],["She-Hulk: Attorney at Law","S"],["Werewolf by Night","X"],["Black Panther: Wakanda Forever","F"],
+["The Guardians of the Galaxy Holiday Special","X"],["Ant-Man and the Wasp: Quantumania","F"],["Guardians of the Galaxy Vol. 3","F"],
+["Secret Invasion","S"],["Loki – Season 2","S"],["The Marvels","F"],["Echo","S"],["Deadpool & Wolverine","F"],["Agatha All Along","S"],
+["Captain America: Brave New World","F"],["Daredevil: Born Again – Season 1","S"],["Thunderbolts*","F"],["Ironheart","S"],
+["The Fantastic Four: First Steps","F"],["Wonder Man","S"],["Daredevil: Born Again – Season 2","S"],["The Punisher: One Last Kill","X"],
+["Spider-Man: Brand New Day","F"],["VisionQuest","S"],["Avengers: Doomsday","F"]
+];
+const N = TITLES.length;
+const KIND = {F:"Film",S:"Series",X:"Special"};
+const KEY = "mcurank.state.v1";
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h);}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2200);}
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));}
+
+/* ---------- State ----------
+   Ranking engine: shuffled binary-insertion sort.
+   Each title is inserted into an already-ranked list by comparing it
+   with the title in the middle of the remaining range. Winners keep
+   showing up against new opponents until each title lands in its exact place. */
+let S = load();
+
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.order&&s.order.length===N)return s;}catch(e){}return null;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function newState(){
+  const order = shuffle([...Array(N).keys()]);
+  S = {order, idx:1, sorted:[order[0]], cur:order[1], lo:0, hi:1, count:0, flip:Math.random()<.5, hist:[], done:false};
+  save();
+}
+function isDone(){return S && S.done;}
+function snapshot(){return {idx:S.idx,sorted:S.sorted.slice(),cur:S.cur,lo:S.lo,hi:S.hi,count:S.count,flip:S.flip,done:S.done};}
+function mid(){return Math.floor((S.lo+S.hi)/2);}
+
+function choose(curWins){
+  S.hist.push(snapshot());
+  const m = mid();
+  if(curWins) S.hi = m; else S.lo = m+1;
+  S.count++;
+  if(S.lo>=S.hi){
+    S.sorted.splice(S.lo,0,S.cur);
+    S.idx++;
+    if(S.idx<N){S.cur=S.order[S.idx];S.lo=0;S.hi=S.sorted.length;}
+    else{S.cur=null;S.done=true;}
+  }
+  S.flip = Math.random()<.5;
+  save();
+}
+function undo(){
+  if(!S||!S.hist.length)return false;
+  const p=S.hist.pop();
+  Object.assign(S,p);
+  save();return true;
+}
+
+/* ---------- Home ---------- */
+function renderHome(){
+  const inProg = S && !S.done;
+  const done = isDone();
+  $("btnStart").style.display = (!S) ? "" : "none";
+  $("btnResume").style.display = inProg ? "" : "none";
+  $("btnView").style.display = done ? "" : "none";
+  $("btnReset").style.display = S ? "" : "none";
+  if(inProg) $("btnResume").textContent = "Resume ("+S.sorted.length+"/"+N+")";
+  show("home");
+}
+
+/* ---------- Duel ---------- */
+let locked = false;
+function cardHTML(i){
+  const [t,k]=TITLES[i];
+  const sz = t.length>38?"xl":t.length>26?"l":t.length>16?"m":"";
+  return '<span class="kind">'+KIND[k]+'</span><span class="ttl '+sz+'">'+esc(t)+'</span><span class="hint">Tap to pick</span>';
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function renderDuel(){
+  if(S.done){renderResults();return;}
+  show("duel");
+  const a = S.cur, b = S.sorted[mid()];
+  const top = S.flip ? a : b, bot = S.flip ? b : a;
+  const A=$("cardA"), B=$("cardB");
+  A.className="card enter c"+(hash(TITLES[top][0])%6); B.className="card enter c"+(hash(TITLES[bot][0]+"x")%6);
+  // keep two cards visually distinct
+  if(A.className.split(" ")[2]===B.className.split(" ")[2]){ B.className="card enter c"+((hash(TITLES[bot][0])+3)%6); }
+  A.style.transform=B.style.transform="";
+  A.innerHTML=cardHTML(top); B.innerHTML=cardHTML(bot);
+  A.dataset.id=top; B.dataset.id=bot;
+  $("pPlaced").textContent = S.sorted.length+" / "+N+" ranked";
+  $("pDuel").textContent = "Duel #"+(S.count+1);
+  $("pBar").style.width = (S.sorted.length/N*100)+"%";
+  $("btnUndo").disabled = !S.hist.length;
+  locked=false;
+}
+function pick(card){
+  if(locked||!S||S.done)return;
+  locked=true;
+  const winId = +card.dataset.id;
+  const other = card===$("cardA")?$("cardB"):$("cardA");
+  card.style.transform=""; card.classList.add("win"); other.classList.add("lose");
+  if(navigator.vibrate)try{navigator.vibrate(12);}catch(e){}
+  setTimeout(()=>{ choose(winId===S.cur); renderDuel(); },330);
+}
+// tap + swipe-right on cards
+[$("cardA"),$("cardB")].forEach(card=>{
+  let sx=0,sy=0,dx=0,drag=false,pid=null;
+  card.addEventListener("pointerdown",e=>{if(locked)return;sx=e.clientX;sy=e.clientY;dx=0;drag=true;pid=e.pointerId;card.style.transition="none";});
+  card.addEventListener("pointermove",e=>{
+    if(!drag||e.pointerId!==pid)return;
+    dx=e.clientX-sx; const dy=e.clientY-sy;
+    if(Math.abs(dy)>Math.abs(dx)*1.5 && Math.abs(dx)<12)return;
+    if(dx>0){card.style.transform="translateX("+Math.min(dx,160)+"px) rotate("+Math.min(dx/18,8)+"deg)";}
+  });
+  const end=e=>{
+    if(!drag)return; drag=false; card.style.transition="";
+    if(dx>80){pick(card);}
+    else if(Math.abs(dx)<10 && Math.abs((e.clientY||sy)-sy)<10){pick(card);}
+    else{card.style.transform="";}
+  };
+  card.addEventListener("pointerup",end);
+  card.addEventListener("pointercancel",()=>{drag=false;card.style.transition="";card.style.transform="";});
+  card.addEventListener("click",e=>e.preventDefault());
+});
+
+/* ---------- Results ---------- */
+function ranking(){return S.sorted.map(i=>TITLES[i]);}
+function renderResults(){
+  const ol=$("list"); ol.innerHTML="";
+  ranking().forEach(([t,k],i)=>{
+    const li=document.createElement("li");
+    if(i<3)li.className="g"+(i+1);
+    li.innerHTML='<span class="n">'+(i+1)+'</span><span class="t">'+esc(t)+'</span><span class="k">'+KIND[k]+'</span>';
+    ol.appendChild(li);
+  });
+  ol.scrollTop=0;
+  show("results");
+}
+function listText(){
+  const d=new Date().toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"});
+  return "MCURank — My MCU Rankings ("+d+")\n\n"+ranking().map(([t],i)=>(i+1)+". "+t).join("\n");
+}
+async function copyList(){
+  const txt=listText();
+  try{ await navigator.clipboard.writeText(txt); toast("List copied!"); }
+  catch(e){
+    const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");toast("List copied!");}catch(_){toast("Couldn't copy");}ta.remove();
+  }
+}
+async function shareList(){
+  const txt=listText();
+  try{
+    const file=new File([txt],"MCURank.txt",{type:"text/plain"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"My MCU Rankings"});return;}
+    if(navigator.share){await navigator.share({title:"My MCU Rankings",text:txt});return;}
+  }catch(e){if(e&&e.name==="AbortError")return;}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain"}));a.download="MCURank.txt";
+  document.body.appendChild(a);a.click();a.remove();toast("Saved .txt");
+}
+
+/* ---------- Image export ---------- */
+function makeImage(){
+  return new Promise(resolve=>{
+    const list=ranking();
+    const W=1080,PAD=54,HEAD=330,ROW=66,FOOT=130;
+    const H=HEAD+list.length*ROW+FOOT;
+    const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+    const c=cv.getContext("2d");
+    const IMP='Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif';
+    // background
+    let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"#1a0709");g.addColorStop(.35,"#0b0b0f");g.addColorStop(1,"#0a1730");
+    c.fillStyle=g;c.fillRect(0,0,W,H);
+    // halftone
+    c.fillStyle="rgba(255,255,255,.05)";
+    for(let y=0;y<H;y+=22)for(let x=(y/22%2)*11;x<W;x+=22){c.beginPath();c.arc(x,y,2.2,0,6.283);c.fill();}
+    // header band
+    c.fillStyle="#ec1d24";c.fillRect(0,0,W,16);
+    c.save();c.translate(W/2,128);c.transform(1,0,-.07,1,0,0);
+    c.font="150px "+IMP;c.textBaseline="middle";
+    const w1=c.measureText("MCU").width,w2=c.measureText("RANK").width,tot=w1+w2+60;
+    c.fillStyle="#000";c.fillRect(-tot/2+10,-96+10,tot,190);
+    c.fillStyle="#ec1d24";c.fillRect(-tot/2,-96,tot,190);
+    c.lineWidth=8;c.strokeStyle="#fff";c.strokeRect(-tot/2,-96,tot,190);
+    c.textAlign="left";c.fillStyle="#fff";c.fillText("MCU",-tot/2+30,6);
+    c.fillStyle="#f5c518";c.fillText("RANK",-tot/2+30+w1,6);
+    c.restore();
+    c.textAlign="center";c.fillStyle="#fff";c.font="46px "+IMP;
+    c.fillText("MY MARVEL CINEMATIC UNIVERSE RANKINGS",W/2,265);
+    c.fillStyle="#f5c518";c.font="bold 26px -apple-system, Helvetica, Arial, sans-serif";
+    c.fillText(new Date().toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"}).toUpperCase()+"  •  "+list.length+" TITLES",W/2,305);
+    // rows
+    const medal=["#f5c518","#d0d4db","#cd7f32"];
+    list.forEach(([t,k],i)=>{
+      const y=HEAD+i*ROW;
+      c.fillStyle=i%2?"rgba(255,255,255,.04)":"rgba(255,255,255,.08)";c.fillRect(PAD,y,W-PAD*2,ROW-6);
+      c.fillStyle=i<3?medal[i]:"#ec1d24";c.fillRect(PAD,y,8,ROW-6);
+      // number badge
+      c.fillStyle=i<3?medal[i]:"#ec1d24";c.fillRect(PAD+26,y+6,90,ROW-18);
+      c.fillStyle=i<3?"#111":"#fff";c.font="40px "+IMP;c.textAlign="center";c.textBaseline="middle";
+      c.fillText(String(i+1),PAD+26+45,y+(ROW-6)/2+2);
+      // title
+      c.textAlign="left";c.fillStyle=i<3?medal[i]:"#fff";
+      let fs=36;c.font="bold "+fs+"px -apple-system, Helvetica, Arial, sans-serif";
+      const maxW=W-PAD*2-140-140;
+      while(c.measureText(t).width>maxW&&fs>18){fs--;c.font="bold "+fs+"px -apple-system, Helvetica, Arial, sans-serif";}
+      c.fillText(t,PAD+140,y+(ROW-6)/2+2);
+      // kind
+      c.textAlign="right";c.fillStyle="#8d8d9b";c.font="bold 20px -apple-system, Helvetica, Arial, sans-serif";
+      c.fillText(KIND[k].toUpperCase(),W-PAD-18,y+(ROW-6)/2+2);
+    });
+    // footer
+    c.textAlign="center";c.fillStyle="#ec1d24";c.fillRect(0,H-16,W,16);
+    c.fillStyle="#cfcfd6";c.font="30px "+IMP;c.fillText("RANKED WITH MCURANK",W/2,H-FOOT/2-2);
+    cv.toBlob(b=>resolve(b),"image/png");
+  });
+}
+let lastBlob=null;
+async function saveImage(forceModal){
+  toast("Building your poster…");
+  try{
+    lastBlob=await makeImage();
+    const file=new File([lastBlob],"MCURank.png",{type:"image/png"});
+    if(!forceModal&&navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:"My MCU Rankings"});return;}
+      catch(e){if(e&&e.name==="AbortError")return;}
+    }
+    $("imgOut").src=URL.createObjectURL(lastBlob);
+    $("imgModal").classList.add("show");
+  }catch(e){toast("Couldn't build the image");}
+}
+async function shareFromModal(){
+  if(!lastBlob)return;
+  const file=new File([lastBlob],"MCURank.png",{type:"image/png"});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"My MCU Rankings"});return;}
+  }catch(e){if(e&&e.name==="AbortError")return;}
+  const a=document.createElement("a");a.href=URL.createObjectURL(lastBlob);a.download="MCURank.png";document.body.appendChild(a);a.click();a.remove();
+  toast("Press & hold the image to save");
+}
+
+/* ---------- Wiring ---------- */
+function startFresh(){newState();renderDuel();}
+function confirmReset(){ if(confirm("Start over? Your current ranking progress will be erased.")){ $("menuModal").classList.remove("show"); startFresh(); } }
+$("btnStart").onclick=startFresh;
+$("btnResume").onclick=renderDuel;
+$("btnView").onclick=renderResults;
+$("btnReset").onclick=confirmReset;
+$("btnUndo").onclick=()=>{if(locked)return;if(undo())renderDuel();};
+$("btnMenu").onclick=()=>$("menuModal").classList.add("show");
+$("mResume").onclick=()=>$("menuModal").classList.remove("show");
+$("mHome").onclick=()=>{$("menuModal").classList.remove("show");renderHome();};
+$("mReset").onclick=confirmReset;
+$("btnImg").onclick=()=>saveImage(false);
+$("btnCopy").onclick=copyList;
+$("btnShare").onclick=shareList;
+$("btnRedo").onclick=confirmReset;
+$("btnHome").onclick=renderHome;
+$("imgClose").onclick=()=>$("imgModal").classList.remove("show");
+$("imgShare").onclick=shareFromModal;
+
+// block pinch/double-tap zoom & rubber-banding
+["gesturestart","gesturechange","gestureend"].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener("touchmove",e=>{ if(!e.target.closest("#list, .modal .scroll")) e.preventDefault(); },{passive:false});
+// best-effort orientation lock (iOS Safari ignores; the rotate overlay covers it)
+try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock("portrait").catch(()=>{}); }catch(e){}
+
+// Boot
+if(S&&S.done) renderResults(); else renderHome();
+
+if("serviceWorker" in navigator){ window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
+})();
+</script>
+</body>
+</html>
